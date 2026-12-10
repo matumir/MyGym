@@ -1,0 +1,17 @@
+{
+  "name": "gym-rutinas",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gym: rutinas de gimnasio y registro de entrenamientos con sobrecarga progresiva",
+  "scripts": {
+    "web": "node scripts/preparar-web.mjs",
+    "sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}

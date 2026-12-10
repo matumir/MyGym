@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f1ed">
+<title>Gym</title>
+<meta name="claude:search" content="App de gimnasio para el celular: armás rutinas eligiendo ejercicios por grupo muscular, con series y repeticiones, y registrás cada entrenamiento con los kg y las reps de cada serie. Muestra lo que hiciste la vez anterior para la sobrecarga progresiva, con fotos de cada ejercicio, descanso entre series e historial. Estilo sobrio en blanco y negro, como un registro de entrenamiento.">
+<!-- Versión web instalable (PWA): en iPhone, Compartir › Agregar a pantalla de inicio -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<script>
+  // Aplica el tema guardado antes de pintar, para que no parpadee.
+  try { var t = localStorage.getItem('gym-tema'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+</script>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-title">
+    <!-- La marca es el mismo dibujo que el ícono: una mancuerna -->
+    <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true">
+      <rect class="brand-tile" width="24" height="24" rx="6.5"/>
+      <path class="brand-pesa" d="M5 10v4M8 7.5v9M16 7.5v9M19 10v4M8 12h8"/>
+    </svg>
+    <h1 id="titulo">Rutinas</h1>
+  </div>
+  <button type="button" class="icon-btn" id="btn-ajustes" aria-label="Ajustes">
+    <svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.3 7.3 0 0 0-1.7-1l-.4-2.6a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.6a7.3 7.3 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.5 8.8a.5.5 0 0 0 .1.6l2 1.6a7.6 7.6 0 0 0 0 2l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3c.1.2.4.3.6.2l2.4-1c.5.4 1.1.7 1.7 1l.4 2.6c0 .2.3.4.5.4h3.8c.2 0 .5-.2.5-.4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.4 1c.2.1.5 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- Entrenamiento a medio hacer: se ve en las tres pestañas -->
+  <button type="button" class="en-curso" id="en-curso" hidden></button>
+
+  <section id="v-rutinas" class="vista"></section>
+  <section id="v-historial" class="vista" hidden></section>
+  <section id="v-ejercicios" class="vista" hidden></section>
+</main>
+
+<button type="button" class="fab-add" id="fab-rutina" aria-label="Nueva rutina">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+  <span>Nueva rutina</span>
+</button>
+
+<nav class="bottomnav" aria-label="Secciones">
+  <button type="button" class="nav-btn is-on" data-vista="rutinas">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.5v5M8 7.5v9M16 7.5v9M19 9.5v5M8 12h8"/></svg>
+    <span>Rutinas</span>
+  </button>
+  <button type="button" class="nav-btn" data-vista="historial">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v3M15.5 3.5v3"/><path d="M8.5 14.5l2 2 4-4"/></svg>
+    <span>Historial</span>
+  </button>
+  <button type="button" class="nav-btn" data-vista="ejercicios">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.3-4.3"/></svg>
+    <span>Ejercicios</span>
+  </button>
+</nav>
+
+<!-- Armar o editar una rutina -->
+<div class="hoja" id="h-editor" hidden>
+  <div class="hoja-cab">
+    <button type="button" class="icon-btn" data-cerrar aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h3 class="hoja-tit" id="editor-titulo">Nueva rutina</h3>
+    <button type="button" class="icon-btn" id="editor-mas" aria-label="Más opciones de la rutina"><svg viewBox="0 0 24 24"><circle class="punto" cx="5.5" cy="12" r="1.6"/><circle class="punto" cx="12" cy="12" r="1.6"/><circle class="punto" cx="18.5" cy="12" r="1.6"/></svg></button>
+  </div>
+  <div class="hoja-cuerpo" id="editor-cuerpo"></div>
+  <div class="hoja-pie">
+    <button type="button" class="btn btn-primary btn-block btn-grande" id="editor-listo">Guardar rutina</button>
+  </div>
+</div>
+
+<!-- Entrenamiento: en curso, o uno pasado que se corrige -->
+<div class="hoja" id="h-sesion" hidden>
+  <div class="hoja-cab">
+    <button type="button" class="icon-btn" data-cerrar aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="hoja-tit sesion-tit">
+      <h3 id="sesion-titulo">Entrenamiento</h3>
+      <button type="button" class="sesion-fecha" id="sesion-fecha"></button>
+    </div>
+    <span class="reloj" id="sesion-reloj"></span>
+    <button type="button" class="icon-btn" id="sesion-mas" aria-label="Opciones del entrenamiento"><svg viewBox="0 0 24 24"><circle class="punto" cx="5.5" cy="12" r="1.6"/><circle class="punto" cx="12" cy="12" r="1.6"/><circle class="punto" cx="18.5" cy="12" r="1.6"/></svg></button>
+  </div>
+  <div class="hoja-cuerpo" id="sesion-cuerpo"></div>
+  <div class="hoja-pie">
+    <div class="descanso" id="descanso" hidden>
+      <div class="descanso-barra"><i id="descanso-progreso"></i></div>
+      <span class="descanso-txt">Descanso <b id="descanso-tiempo">0:00</b></span>
+      <button type="button" class="chip" data-descanso="-15">−15</button>
+      <button type="button" class="chip" data-descanso="15">+15</button>
+      <button type="button" class="chip" data-descanso="0">Saltar</button>
+    </div>
+    <button type="button" class="btn btn-primary btn-block btn-grande" id="sesion-terminar">Terminar entrenamiento</button>
+  </div>
+</div>
+
+<!-- Elegir ejercicios (por grupo muscular) -->
+<div class="hoja hoja-arriba" id="h-elegir" hidden>
+  <div class="hoja-cab">
+    <button type="button" class="icon-btn" data-cerrar aria-label="Volver"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h3 class="hoja-tit">Agregar ejercicios</h3>
+  </div>
+  <div class="hoja-cuerpo" id="elegir-cuerpo"></div>
+  <div class="hoja-pie">
+    <button type="button" class="btn btn-primary btn-block btn-grande" id="elegir-listo" disabled>Elegí ejercicios</button>
+  </div>
+</div>
+
+<!-- Hoja genérica desde abajo -->
+<div class="sheet-wrap" id="h-hoja" hidden>
+  <div class="sheet-fondo" data-cerrar></div>
+  <div class="sheet" role="dialog" aria-labelledby="hoja-titulo">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <div>
+        <h2 id="hoja-titulo"></h2>
+        <p class="sheet-sub" id="hoja-sub"></p>
+      </div>
+      <button type="button" class="icon-btn" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="sheet-body" id="hoja-cuerpo"></div>
+  </div>
+</div>
+
+<!-- Ajustes -->
+<div class="sheet-wrap" id="h-ajustes" hidden>
+  <div class="sheet-fondo" data-cerrar></div>
+  <div class="sheet" role="dialog" aria-label="Ajustes">
+    <div class="sheet-grab"></div>
+    <div class="sheet-head">
+      <h2>Ajustes</h2>
+      <button type="button" class="icon-btn" data-cerrar aria-label="Cerrar"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="sheet-body">
+      <div class="field">
+        <span class="field-label">Tema</span>
+        <div class="seg" id="seg-tema" role="group" aria-label="Tema">
+          <span class="seg-pastilla"></span>
+          <button type="button" class="seg-btn" data-tema="auto">Automático</button>
+          <button type="button" class="seg-btn" data-tema="light">Claro</button>
+          <button type="button" class="seg-btn" data-tema="dark">Oscuro</button>
+        </div>
+      </div>
+      <div class="field" id="aj-descanso">
+        <span class="field-label">Descanso entre series</span>
+      </div>
+      <div class="field">
+        <div class="fila-opcion">
+          <span><b>Sonidos</b><small>Al completar una serie, al terminar el descanso y al terminar el entrenamiento.</small></span>
+          <button type="button" class="interruptor" id="aj-sonidos" role="switch" aria-label="Sonidos"></button>
+        </div>
+        <div class="fila-opcion" id="aj-fila-vibrar">
+          <span><b>Vibración</b><small>Un golpecito al completar una serie y al terminar el descanso.</small></span>
+          <button type="button" class="interruptor" id="aj-vibrar" role="switch" aria-label="Vibración"></button>
+        </div>
+      </div>
+      <div class="field" id="aj-instalar" hidden>
+        <span class="field-label">Instalar la app</span>
+        <div class="instalar-ayuda" data-instalar></div>
+      </div>
+      <p class="field-help">Las rutinas y los entrenamientos se guardan en este teléfono. Fotos de los ejercicios: Free Exercise DB (dominio público).</p>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- Aviso de versión nueva (versión web) -->
+<div class="actualizar" id="actualizar" hidden>
+  <span>Hay una versión nueva de la app</span>
+  <button type="button" class="btn btn-primary" id="btn-actualizar">Actualizar</button>
+</div>
+
+<script src="sonidos.js"></script>
+<script src="ejercicios.js"></script>
+<script src="app.js"></script>
+<script src="pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "appId": "com.gym.rutinas",
+  "appName": "Gym",
+  "webDir": "www",
+  "android": { "backgroundColor": "#f1f1ed" }
+}

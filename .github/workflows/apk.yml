@@ -1,0 +1,88 @@
+# Compila el APK en GitHub, sin instalar nada en tu computadora.
+# Cada vez que subís cambios a "main" se genera un Release con gym.apk
+# (pestaña "Releases" del repositorio), listo para bajar desde el celular.
+
+name: Compilar APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # El runner ya trae el Android SDK; solo aseguramos la plataforma 35.
+      - name: Preparar Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Instalar dependencias
+        run: npm ci || npm install
+
+      - name: Copiar la app al proyecto Android
+        run: npx cap sync android
+
+      # Clave de firma fija (secretos del repositorio): con ella cada APK nuevo se instala encima
+      # del anterior. Si todavía no están cargados, se compila igual con una clave de debug que se
+      # guarda en la caché de GitHub; sirve para probar, pero si esa caché se pierde hay que
+      # desinstalar la app una vez antes de instalar la versión siguiente.
+      - name: Preparar la clave de firma
+        id: firma
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/gym.keystore"
+            echo "GYM_KEYSTORE=$RUNNER_TEMP/gym.keystore" >> "$GITHUB_ENV"
+            echo "GYM_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "propia=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "propia=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Faltan los secretos ANDROID_KEYSTORE_BASE64 y ANDROID_KEYSTORE_PASSWORD: se firma con la clave de debug (ver LEEME.md)."
+          fi
+
+      - name: Conservar la clave de debug (sólo sin clave propia)
+        if: steps.firma.outputs.propia == 'false'
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: gym-debug-keystore-v1
+
+      - name: Compilar
+        run: |
+          chmod +x android/gradlew
+          cd android && ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../gym.apk
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: gym-apk
+          path: gym.apk
+          if-no-files-found: error
+
+      - name: Publicar Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Gym (compilación ${{ github.run_number }})
+          body: Instalá gym.apk desde el celular.
+          files: gym.apk
+          make_latest: true

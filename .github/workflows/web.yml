@@ -1,0 +1,38 @@
+# Publica la versión web (PWA, para iPhone) en GitHub Pages cada vez que se sube a "main".
+# Queda en https://<tu-usuario>.github.io/<nombre-del-repositorio>/
+# La primera vez hay que activar Pages: Settings › Pages › Branch: gh-pages (ver LEEME.md).
+
+name: Publicar web
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-web
+  cancel-in-progress: true
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Armar la versión web
+        run: node scripts/preparar-web.mjs
+
+      - name: Publicar en gh-pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./dist
+          commit_message: "Versión web ${{ github.sha }}"
