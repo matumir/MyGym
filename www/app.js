@@ -52,7 +52,8 @@ const SVG = {
   arriba: '<svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6"/></svg>',
   abajo: '<svg viewBox="0 0 24 24"><path d="M6 10l6 6 6-6"/></svg>',
   mas: '<svg viewBox="0 0 24 24"><circle class="punto" cx="5.5" cy="12" r="1.6"/><circle class="punto" cx="12" cy="12" r="1.6"/><circle class="punto" cx="18.5" cy="12" r="1.6"/></svg>',
-  pesa: '<svg viewBox="0 0 24 24"><path d="M5 9.5v5M8 7.5v9M16 7.5v9M19 9.5v5M8 12h8"/></svg>',
+  pesa: '<svg viewBox="0 0 24 24"><g transform="rotate(-45 12 12)"><path d="M2.5 12h1.5M20 12h1.5M4.5 9.5v5M7.5 7v10M16.5 7v10M19.5 9.5v5M7.5 12h9"/></g></svg>',
+  logo: '<svg class="logo" viewBox="0 0 100 100"><g transform="translate(50 50) rotate(-45) scale(.8) translate(-50 -50)"><rect x="4" y="46" width="8" height="8" rx="2.5"/><rect x="11" y="33" width="10" height="34" rx="4"/><rect x="23" y="22" width="11" height="56" rx="4.5"/><rect x="32" y="46" width="36" height="8" rx="2"/><rect x="66" y="22" width="11" height="56" rx="4.5"/><rect x="79" y="33" width="10" height="34" rx="4"/><rect x="88" y="46" width="8" height="8" rx="2.5"/></g></svg>',
   copa: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.4A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.4 12H8a4 4 0 0 1-4-4V5h3zm0 4H6v1a2 2 0 0 0 1 1.7zm10 0v2.7A2 2 0 0 0 18 8V7z"/></svg>',
 };
 
@@ -483,7 +484,7 @@ function pintarRutinas() {
   v.innerHTML = '';
   if (!estado.rutinas.length) {
     v.append(el('div', { class: 'vacio' },
-      el('span', { class: 'vacio-arte', html: SVG.pesa }),
+      el('span', { class: 'vacio-arte', html: SVG.logo }),
       el('h2', null, 'Armá tu primera rutina'),
       el('p', null, 'Elegí los ejercicios por grupo muscular, con sus series y repeticiones. Después la registrás cada vez que entrenás y la app te muestra lo que hiciste la vez anterior.'),
       el('div', { class: 'vacio-botones' },
